@@ -1,0 +1,25 @@
+# 一键推送 Pi 控制台 Android 工程到 GitHub 并触发云端打包
+# 使用方法：复制下面内容到 git bash（或 CMD）逐条执行，或整段粘贴
+
+# 1. 配置 git 身份（改成你自己的名字和邮箱）
+git config --global user.name "zhangjiashang1116-source"
+git config --global user.email "zhangjiashang1116@users.noreply.github.com"
+
+# 2. 进入工程目录
+cd "C:/Users/联想/WorkBuddy/2026-11-27-22-15-40/android-app"
+
+# 3. 初始化 git 仓库（如果已初始化会提示，忽略即可）
+git init
+
+# 4. 添加所有文件并提交
+git add -A
+git commit -m "Pi Console Android App: 蓝牙配网 + 系统状态 + 上传 + 电源控制"
+
+# 5. 关联远程仓库（仓库名 pi-console，用户名 zhangjiashang1116-source）
+git remote add origin https://github.com/zhangjiashang1116-source/pi-console.git
+
+# 6. 推送到 GitHub（首次会弹出浏览器让你登录 GitHub 授权）
+git push -u origin main
+
+# 如果第 6 步报错说分支是 master，改用：
+# git push -u origin master

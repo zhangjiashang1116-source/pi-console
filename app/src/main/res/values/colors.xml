@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="bg">#0F1117</color>
+    <color name="bg_card">#1A1D27</color>
+    <color name="bg_elev">#222633</color>
+    <color name="primary">#3B82F6</color>
+    <color name="danger">#EF4444</color>
+    <color name="ok">#22C55E</color>
+    <color name="warn">#F59E0B</color>
+    <color name="text_main">#E8EAF0</color>
+    <color name="text_sub">#A0A6B5</color>
+    <color name="text_dim">#6B7280</color>
+    <color name="line">#2A2F3D</color>
+</resources>
