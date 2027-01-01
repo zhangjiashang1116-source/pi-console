@@ -259,28 +259,30 @@ class MainActivity : AppCompatActivity(), BluetoothManager.Listener {
         }
     }
 
-    override fun onDeviceFound(device: BluetoothDevice) {
-        val name = runCatching { device.name }.getOrNull() ?: "(未知设备)"
-        val addr = device.address
+    override fun onDeviceFound(device: BluetoothDevice, name: String?) {
+        val addr = device.address ?: return
         // 去重
         if (foundDevices.contains(addr)) return
         foundDevices.add(addr)
+        // 限制设备数量，避免"一大堆"导致卡顿
+        if (foundDevices.size > 30) return
 
+        val deviceName = name.orEmpty()
         // 如果名字以 PI- 开头，自动连接（树莓派）
-        if (name.startsWith("PI-")) {
+        if (deviceName.startsWith("PI-")) {
             bt.connect(device)
             return
         }
 
-        // 否则加入列表让用户点选
+        // 显示在列表（名称 + 地址），让用户点选
+        val displayName = deviceName.ifEmpty { "(未命名)" }
         val tv = TextView(this)
-        tv.text = "$name\n$addr"
+        tv.text = "$displayName\n$addr"
         tv.setTextColor(ContextCompat.getColor(this, R.color.text_main))
         tv.textSize = 14f
-        tv.setPadding(0, 12, 0, 12)
+        tv.setPadding(0, 10, 0, 10)
         tv.setOnClickListener {
             bt.connect(device)
-            deviceList.removeAllViews()
         }
         deviceList.addView(tv)
     }

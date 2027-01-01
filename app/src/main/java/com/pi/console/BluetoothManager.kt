@@ -39,7 +39,7 @@ class BluetoothManager(private val activity: Activity) {
         fun onConnected(deviceId: String)
         fun onDisconnected()
         fun onResponse(resp: Map<String, Any?>)
-        fun onDeviceFound(device: BluetoothDevice)
+        fun onDeviceFound(device: BluetoothDevice, name: String?)
     }
 
     var listener: Listener? = null
@@ -92,9 +92,10 @@ class BluetoothManager(private val activity: Activity) {
     fun startDiscovery() {
         val adapter = bluetoothAdapter ?: return
         if (!hasPermissions()) return
-        // 先列出已配对设备（优先，通常是树莓派）
+        // 先列出已配对设备（优先，通常是树莓派；已配对设备 name 已缓存，可安全读取）
         adapter.bondedDevices.forEach { device ->
-            listener?.onDeviceFound(device)
+            val name = runCatching { device.name }.getOrNull()
+            listener?.onDeviceFound(device, name)
         }
         // 取消旧的 receiver
         discoveryReceiver?.let { runCatching { activity.unregisterReceiver(it) } }
@@ -113,7 +114,9 @@ class BluetoothManager(private val activity: Activity) {
                             @Suppress("DEPRECATION")
                             intent.getParcelableExtra(BluetoothDevice.EXTRA_DEVICE)
                         }
-                        device?.let { listener?.onDeviceFound(it) }
+                        // 用广播自带的 EXTRA_NAME，避免在主线程调 device.name 触发 SDP 查询导致卡顿
+                        val name = intent.getStringExtra(BluetoothDevice.EXTRA_NAME)
+                        device?.let { listener?.onDeviceFound(it, name) }
                     }
                     BluetoothAdapter.ACTION_DISCOVERY_FINISHED -> {
                         listener?.onStatus("搜索完成")
