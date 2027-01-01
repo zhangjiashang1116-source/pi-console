@@ -166,7 +166,7 @@ class BluetoothManager(private val activity: Activity) {
         }
     }
 
-    private fun parseResponse(line: String) {
+    private suspend fun parseResponse(line: String) {
         try {
             val resp = org.json.JSONObject(line)
             val map = HashMap<String, Any?>()
