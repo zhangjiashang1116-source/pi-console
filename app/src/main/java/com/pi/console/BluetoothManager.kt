@@ -86,17 +86,18 @@ class BluetoothManager(private val activity: Activity) {
     }
 
     // ---------- 扫描 ----------
+    private var discoveryReceiver: BroadcastReceiver? = null
+
     @SuppressLint("MissingPermission")
     fun startDiscovery() {
         val adapter = bluetoothAdapter ?: return
         if (!hasPermissions()) return
-        if (adapter.isDiscovering) adapter.cancelDiscovery()
-        // 先列出已配对设备
+        // 先列出已配对设备（优先，通常是树莓派）
         adapter.bondedDevices.forEach { device ->
-            if (device.name?.startsWith(DEVICE_PREFIX) == true) {
-                listener?.onDeviceFound(device)
-            }
+            listener?.onDeviceFound(device)
         }
+        // 取消旧的 receiver
+        discoveryReceiver?.let { runCatching { activity.unregisterReceiver(it) } }
         // 注册发现广播
         val filter = IntentFilter().apply {
             addAction(BluetoothDevice.ACTION_FOUND)
@@ -106,13 +107,13 @@ class BluetoothManager(private val activity: Activity) {
             override fun onReceive(context: Context?, intent: Intent?) {
                 when (intent?.action) {
                     BluetoothDevice.ACTION_FOUND -> {
-                        val device = intent.getParcelableExtra<BluetoothDevice>(BluetoothDevice.EXTRA_DEVICE)
-                        device?.let {
-                            val name = it.name ?: ""
-                            if (name.startsWith(DEVICE_PREFIX)) {
-                                listener?.onDeviceFound(it)
-                            }
+                        val device = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                            intent.getParcelableExtra(BluetoothDevice.EXTRA_DEVICE, BluetoothDevice::class.java)
+                        } else {
+                            @Suppress("DEPRECATION")
+                            intent.getParcelableExtra(BluetoothDevice.EXTRA_DEVICE)
                         }
+                        device?.let { listener?.onDeviceFound(it) }
                     }
                     BluetoothAdapter.ACTION_DISCOVERY_FINISHED -> {
                         listener?.onStatus("搜索完成")
@@ -120,9 +121,12 @@ class BluetoothManager(private val activity: Activity) {
                 }
             }
         }
+        discoveryReceiver = receiver
         activity.registerReceiver(receiver, filter)
+        // 如果正在扫描，先停止再开始（带延时避免失效）
+        if (adapter.isDiscovering) adapter.cancelDiscovery()
         adapter.startDiscovery()
-        listener?.onStatus("正在搜索树莓派 (PI-XXXX)…")
+        listener?.onStatus("正在搜索蓝牙设备…")
     }
 
     // ---------- 连接 ----------

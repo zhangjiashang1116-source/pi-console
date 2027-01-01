@@ -30,11 +30,13 @@ class MainActivity : AppCompatActivity(), BluetoothManager.Listener {
     private lateinit var diskVal: TextView
     private lateinit var tempText: TextView
     private lateinit var wifiList: LinearLayout
+    private lateinit var deviceList: LinearLayout
     private lateinit var wifiSsid: EditText
     private lateinit var wifiPsk: EditText
     private lateinit var uploadProgress: ProgressBar
     private lateinit var uploadText: TextView
     private lateinit var resultText: TextView
+    private val foundDevices = HashSet<String>()
 
     companion object {
         private const val REQ_BT_PERM = 1001
@@ -66,6 +68,7 @@ class MainActivity : AppCompatActivity(), BluetoothManager.Listener {
         diskVal = findViewById(R.id.diskVal)
         tempText = findViewById(R.id.tempText)
         wifiList = findViewById(R.id.wifiList)
+        deviceList = findViewById(R.id.deviceList)
         wifiSsid = findViewById(R.id.wifiSsid)
         wifiPsk = findViewById(R.id.wifiPsk)
         uploadProgress = findViewById(R.id.uploadProgress)
@@ -84,6 +87,8 @@ class MainActivity : AppCompatActivity(), BluetoothManager.Listener {
                 return@setOnClickListener
             }
             wifiList.removeAllViews()
+            deviceList.removeAllViews()
+            foundDevices.clear()
             bt.startDiscovery()
         }
 
@@ -255,8 +260,29 @@ class MainActivity : AppCompatActivity(), BluetoothManager.Listener {
     }
 
     override fun onDeviceFound(device: BluetoothDevice) {
-        // 找到 PI- 前缀设备，自动连接第一个
-        bt.connect(device)
+        val name = runCatching { device.name }.getOrNull() ?: "(未知设备)"
+        val addr = device.address
+        // 去重
+        if (foundDevices.contains(addr)) return
+        foundDevices.add(addr)
+
+        // 如果名字以 PI- 开头，自动连接（树莓派）
+        if (name.startsWith("PI-")) {
+            bt.connect(device)
+            return
+        }
+
+        // 否则加入列表让用户点选
+        val tv = TextView(this)
+        tv.text = "$name\n$addr"
+        tv.setTextColor(ContextCompat.getColor(this, R.color.text_main))
+        tv.textSize = 14f
+        tv.setPadding(0, 12, 0, 12)
+        tv.setOnClickListener {
+            bt.connect(device)
+            deviceList.removeAllViews()
+        }
+        deviceList.addView(tv)
     }
 
     private fun updateStats(resp: Map<String, Any?>) {
